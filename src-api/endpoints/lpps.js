@@ -21,7 +21,10 @@ export default function registerLpps(app, { db }) {
       sleeping: 1, // Day event
       agePolicy: 4, // 16+
       foodPolicy: 10, // Bring your own; snacks provided
-      description: "Free entry, first come, first served. Bring your own PC. No booking required.",
+      description:
+        "Bring your PC and join us in Highworth for a day of games and good company. " +
+        "Come solo or bring your squad. Our community votes on what we play, from old favourites to the occasional wildcard. " +
+        "Entry is free for ages 16+. No booking needed, just turn up. Places are first come, first served.",
     }));
 
     res.json({
