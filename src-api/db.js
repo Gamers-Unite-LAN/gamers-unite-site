@@ -73,6 +73,11 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || defau
   if (!eventColumns.some(({ name }) => name === "show_cover_image")) {
     db.exec("ALTER TABLE events ADD COLUMN show_cover_image INTEGER NOT NULL DEFAULT 1");
   }
+  // SQLite can reuse a deleted row ID. Keep existing IDs but give new LANs
+  // their own permanent identity for syndication.
+  if (!eventColumns.some(({ name }) => name === "lpps_id")) {
+    db.exec("ALTER TABLE events ADD COLUMN lpps_id TEXT");
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS images (
       id TEXT PRIMARY KEY,
