@@ -51,6 +51,12 @@ curl -X POST http://localhost:3000/api/game-recommendations \
 
 `POST /api/game-recommendations` requires `gameName`; `description` and `recommendedBy` are optional. Duplicate ASCII names are rejected case-insensitively. All API requests are limited to 30 requests per IP per minute by default. Set `RATE_LIMIT_MAX` or `RATE_LIMIT_WINDOW_MS` to change this. Requests over the limit return `429` with a `Retry-After` header.
 
+## LANList feed
+
+Set **LPPS feed URL** in the [LANList organiser settings](https://lanlist.info/account.php) to `https://gamersunitelan.com/api/lpps.json`. The API serves `GET /lpps.json` directly on port 3000; the website adds the `/api` prefix.
+
+The public [LPPS v2](https://lanlist.info/lpps) feed lists past and upcoming LANs at Highworth Community Centre in local time. Events hidden from the gallery are omitted. Edit an event to change its name or date without changing its LANList identity. Deleting and recreating it creates a new identity.
+
 ## Next event and static-site rebuilds
 
 `GET /api/next-date` returns the earliest event that has not ended yet, ordered by start time, so an event that is currently running still counts as the next one. It responds `404` with `{"error":"No upcoming events found."}` when there is none, and carries `Cache-Control: public, max-age=60`.

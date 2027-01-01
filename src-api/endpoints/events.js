@@ -164,7 +164,8 @@ export function validateEvent(input) {
 
 export default function registerEvents(app, { db, storage, auth, siteRebuild }) {
   const insertEvent = db.prepare(
-    `INSERT INTO events (name, slug, event_date, start_time, end_time, season) VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO events (name, slug, event_date, start_time, end_time, season, lpps_id)
+     VALUES (?, ?, ?, ?, ?, ?, lower(hex(randomblob(16))))`,
   );
   const listEvents = db.prepare(`
     SELECT e.id, e.name, e.slug, e.event_date AS eventDate,

@@ -390,6 +390,56 @@ test("updates event name, date, time, and season", async () => {
   });
 });
 
+test("LPPS v2 publishes only public LANs in local time with stable event identities", async () => {
+  await withServer(async ({ baseUrl, db }) => {
+    async function feed() {
+      const response = await fetch(`${baseUrl}/lpps.json`);
+      assert.equal(response.status, 200);
+      const { organisation } = await response.json();
+      assert.equal(organisation.apiVersion, 2);
+      assert.equal(organisation.apiType, "Organisation");
+      const [venue] = organisation.venues;
+      assert.equal(venue.apiType, "Venue");
+      assert.equal(venue.apiVersion, 2);
+      return venue.events;
+    }
+
+    assert.deepEqual(await feed(), []);
+    db.exec(`
+      INSERT INTO events (id, name, slug, event_date, gallery_visible) VALUES
+        (1, 'Past LAN', 'past', '2020-01-01', 1),
+        (2, 'Hidden LAN', 'hidden', '2099-06-05', 0)
+    `);
+    const create = () => fetch(`${baseUrl}/events`, {
+      method: "POST",
+      headers: authed({ "content-type": "application/json" }),
+      body: JSON.stringify({
+        name: "Summer LAN", eventDate: "2099-07-04", season: "summer",
+        startTime: "09:30", endTime: "18:15",
+      }),
+    });
+    assert.equal((await create()).status, 201);
+    const events = await feed();
+    assert.deepEqual(events.map((event) => event.name), ["Past LAN", "Summer LAN"]);
+    assert.equal(events[0].publisherUniqueId, 1);
+    const lan = events[1];
+    assert.equal(lan.apiType, "Event");
+    assert.equal(lan.apiVersion, 2);
+    assert.equal(lan.startDate, "2099-07-04T09:30:00");
+    assert.equal(lan.endDate, "2099-07-04T18:15:00");
+    assert.match(lan.publisherUniqueId, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/);
+
+    db.exec("UPDATE events SET name = 'Renamed', event_date = '2099-07-11' WHERE slug = 'summer-lan'");
+    const updated = (await feed())[1];
+    assert.equal(updated.startDate, "2099-07-11T09:30:00");
+    assert.equal(updated.publisherUniqueId, lan.publisherUniqueId);
+
+    db.exec("DELETE FROM events WHERE slug = 'summer-lan'");
+    assert.equal((await create()).status, 201);
+    assert.notEqual((await feed())[1].publisherUniqueId, lan.publisherUniqueId);
+  });
+});
+
 test("returns the next upcoming event date time", async () => {
   await withServer(async ({ baseUrl }) => {
     await fetch(`${baseUrl}/events`, {
